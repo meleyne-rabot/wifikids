@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contrôle Wifi</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --accent: #6c63ff;
+      --accent2: #ff6584;
+      --green: #22c55e;
+      --red: #ef4444;
+      --text: #f0f0f5;
+      --muted: #8888aa;
+      --border: #2a2d40;
+      --radius: 16px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0 0 40px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a1d27 0%, #12102a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 20px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    header h1 span {
+      color: var(--accent);
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .status-pill.connected {
+      background: rgba(34, 197, 94, 0.12);
+      color: var(--green);
+      border-color: rgba(34, 197, 94, 0.3);
+    }
+
+    .status-pill.error {
+      background: rgba(239, 68, 68, 0.12);
+      color: var(--red);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .main {
+      padding: 20px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* SETUP CARD */
+    .setup-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .setup-card h2 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .setup-card h2 .icon {
+      font-size: 18px;
+    }
+
+    .setup-card p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    .step-list {
+      list-style: none;
+      margin-bottom: 20px;
+    }
+
+    .step-list li {
+      font-size: 13px;
+      color: var(--muted);
+      padding: 6px 0;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step-list li:last-child { border-bottom: none; }
+
+    .step-num {
+      background: var(--accent);
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 12px;
+      border: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #7c74ff;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--surface2);
+    }
+
+    .btn-sm {
+      width: auto;
+      padding: 8px 14px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+
+    /* TOKEN SECTION */
+    .token-section {
+      display: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .token-section.visible { display: block; }
+
+    .token-section label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .token-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .token-input-row input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: monospace;
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      outline: none;
+    }
+
+    .token-input-row input:focus {
+      border-color: var(--accent);
+    }
+
+    /* LOG */
+    .log-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12px;
+      font-family: monospace;
+      color: var(--muted);
+      margin-top: 12px;
+      min-height: 48px;
+      line-height: 1.6;
+      display: none;
+    }
+
+    .log-box.visible { display: block; }
+    .log-box .log-ok { color: var(--green); }
+    .log-box .log-err { color: var(--red); }
+    .log-box .log-info { color: var(--accent); }
+    .log-box .log-warn { color: #f59e0b; }
+
+    /* DEVICES SECTION */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      margin-top: 24px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .refresh-btn {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .refresh-btn:hover { background: var(--surface2); }
+
+    /* DEVICE CARD */
+    .devices-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .device-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: border-color 0.2s;
+    }
+
+    .device-card.blocked {
+      border-color: rgba(239, 68, 68, 0.3);
+      background: rgba(239, 68, 68, 0.04);
+    }
+
+    .device-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+      background: var(--surface2);
+    }
+
+    .device-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .device-name {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .device-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .device-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-top: 4px;
+      display: inline-block;
+    }
+
+    .badge-active {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--green);
+    }
+
+    .badge-blocked {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--red);
+    }
+
+    .badge-offline {
+      background: var(--surface2);
+      color: var(--muted);
+    }
+
+    .toggle-btn {
+      width: 52px;
+      height: 28px;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+
+    .toggle-btn.on { background: var(--green); }
+    .toggle-btn.off { background: #3a3a4a; }
+    .toggle-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .toggle-knob {
+      position: absolute;
+      top: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: white;
+      transition: left 0.2s;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    }
+
+    .toggle-btn.on .toggle-knob { left: 27px; }
+    .toggle-btn.off .toggle-knob { left: 3px; }
+
+    /* FILTER TABS */
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .filter-tab {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.15s;
+    }
+
+    .filter-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    /* EMPTY STATE */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-size: 14px;
+      display: none;
+    }
+
+    .empty-state .emoji { font-size: 40px; margin-bottom: 12px; }
+
+    /* NOTIFICATION */
+    .notif {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 100;
+      transition: transform 0.3s ease;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+
+    .notif.show { transform: translateX(-50%) translateY(0); }
+    .notif.success { color: var(--green); border-color: rgba(34,197,94,0.3); }
+    .notif.error { color: var(--red); border-color: rgba(239,68,68,0.3); }
+    .notif.info { color: var(--accent); border-color: rgba(108,99,255,0.3); }
+
+    /* LOADING SKELETON */
+    .skeleton {
+      background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 12px;
+      height: 76px;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    .spinning { animation: spin 1s linear infinite; display: inline-block; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>Wifi <span>Kids</span></h1>
+    <span class="status-pill" id="statusPill">Non connecté</span>
+  </div>
+  <div class="subtitle" id="subtitle">Contrôle parental Freebox</div>
+</header>
+
+<div class="main">
+
+  <!-- SETUP CARD -->
+  <div class="setup-card" id="setupCard">
+    <h2><span class="icon">🔐</span> Connexion à ta Freebox</h2>
+    <p>La première fois, ta Freebox doit t'autoriser l'accès. Appuie sur le bouton ci-dessous puis <strong>valide sur l'écran de ta Freebox</strong> (bouton flèche droite).</p>
+    <ul class="step-list">
+      <li><span class="step-num">1</span><span>Clique sur "Autoriser l'app"</span></li>
+      <li><span class="step-num">2</span><span>Sur l'écran de ta Freebox Révolution, une demande d'autorisation apparaît — appuie sur la flèche droite (>) pour accepter</span></li>
+      <li><span class="step-num">3</span><span>Reviens ici et clique sur "J'ai validé"</span></li>
+    </ul>
+    <button class="btn btn-primary" id="btnRegister" onclick="registerApp()">
+      📡 Autoriser l'app
+    </button>
+    <div class="token-section" id="tokenSection">
+      <label>Si tu as déjà un token (app déjà autorisée) :</label>
+      <div class="token-input-row">
+        <input type="text" id="tokenInput" placeholder="app_token_xxxxxxxx" />
+        <button class="btn btn-outline btn-sm" onclick="loadSavedToken()">Utiliser</button>
+      </div>
+    </div>
+    <div class="log-box" id="logBox"></div>
+    <div style="margin-top:12px; display:flex; gap:8px;" id="actionBtns" style="display:none">
+      <button class="btn btn-outline" id="btnValidated" onclick="pollAuth()" style="display:none">
+        ✅ J'ai validé sur la Freebox
+      </button>
+    </div>
+  </div>
+
+  <!-- DEVICES -->
+  <div id="devicesSection" style="display:none">
+    <div class="section-header">
+      <span class="section-title">Appareils</span>
+      <button class="refresh-btn" onclick="loadDevices()">↻ Actualiser</button>
+    </div>
+
+    <div class="filter-tabs">
+      <button class="filter-tab active" onclick="setFilter('all', this)">Tous</button>
+      <button class="filter-tab" onclick="setFilter('active', this)">Connectés</button>
+      <button class="filter-tab" onclick="setFilter('blocked', this)">Bloqués</button>
+      <button class="filter-tab" onclick="setFilter('offline', this)">Hors ligne</button>
+    </div>
+
+    <div class="devices-list" id="devicesList">
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+    </div>
+
+    <div class="empty-state" id="emptyState">
+      <div class="emoji">📭</div>
+      Aucun appareil dans cette catégorie
+    </div>
+  </div>
+
+</div>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif"></div>
+
+<script>
+  const FREEBOX_URL = 'http://mafreebox.freebox.fr';
+  const APP_ID = 'fr.moi.wifikids';
+  const APP_NAME = 'Wifi Kids';
+  const APP_VERSION = '1.0.0';
+
+  let state = {
+    appToken: null,
+    trackId: null,
+    sessionToken: null,
+    devices: [],
+    filter: 'all',
+    polling: false
+  };
+
+  // ─── STORAGE ────────────────────────────────────────────────
+  function saveToken(token) {
+    localStorage.setItem('freebox_app_token', token);
+    const inp = document.getElementById('tokenInput');
+    if (inp) inp.value = token;
+  }
+
+  function getSavedToken() {
+    return localStorage.getItem('freebox_app_token');
+  }
+
+  function loadSavedToken() {
+    const inp = document.getElementById('tokenInput');
+    const val = inp ? inp.value.trim() : '';
+    if (val) {
+      state.appToken = val;
+      saveToken(val);
+      log('Token chargé manuellement', 'ok');
+      openSession();
+    }
+  }
+
+  // ─── LOGGING ────────────────────────────────────────────────
+  function log(msg, type = 'info') {
+    const box = document.getElementById('logBox');
+    box.classList.add('visible');
+    const line = document.createElement('div');
+    line.className = `log-${type}`;
+    line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function setStatus(text, cls = '') {
+    const pill = document.getElementById('statusPill');
+    pill.textContent = text;
+    pill.className = 'status-pill ' + cls;
+  }
+
+  function showNotif(msg, type = 'info') {
+    const el = document.getElementById('notif');
+    el.textContent = msg;
+    el.className = `notif ${type} show`;
+    setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  // ─── API HELPERS ─────────────────────────────────────────────
+  async function freeboxGet(path, auth = false) {
+    const headers = {};
+    if (auth && state.sessionToken) headers['X-Fbx-App-Auth'] = state.sessionToken;
+    const res = await fetch(FREEBOX_URL + '/api/v8' + path, { headers });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  async function freeboxPost(path, body, auth = false) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (auth && state.sessionToken) headers['X-Fbx-App-Auth'] = state.sessionToken;
+    const res = await fetch(FREEBOX_URL + '/api/v8' + path, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  async function freeboxPut(path, body, auth = false) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (auth && state.sessionToken) headers['X-Fbx-App-Auth'] = state.sessionToken;
+    const res = await fetch(FREEBOX_URL + '/api/v8' + path, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  // ─── REGISTER ────────────────────────────────────────────────
+  async function registerApp() {
+    const btn = document.getElementById('btnRegister');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinning">⏳</span> Demande en cours...';
+
+    try {
+      log('Envoi de la demande d\'autorisation...', 'info');
+      const data = await freeboxPost('/login/authorize', {
+        app_id: APP_ID,
+        app_name: APP_NAME,
+        app_version: APP_VERSION,
+        device_name: 'Mon téléphone'
+      });
+
+      if (!data.success) throw new Error(data.msg || 'Erreur inconnue');
+
+      state.appToken = data.result.app_token;
+      state.trackId = data.result.track_id;
+      saveToken(state.appToken);
+
+      log('✅ Demande envoyée ! Valide sur l\'écran de ta Freebox', 'ok');
+      log('Attente de ta validation...', 'warn');
+
+      btn.innerHTML = '📡 Demande envoyée';
+      document.getElementById('tokenSection').classList.add('visible');
+
+      // Show "J'ai validé" button
+      const validBtn = document.getElementById('btnValidated');
+      validBtn.style.display = 'flex';
+      document.getElementById('actionBtns').style.display = 'flex';
+
+      setStatus('En attente...', '');
+      startPolling();
+
+    } catch (e) {
+      log('❌ Erreur : ' + e.message, 'err');
+      btn.disabled = false;
+      btn.innerHTML = '📡 Autoriser l\'app';
+      showNotif('Erreur de connexion à la Freebox', 'error');
+    }
+  }
+
+  // ─── POLLING AUTH ────────────────────────────────────────────
+  function startPolling() {
+    if (state.polling) return;
+    state.polling = true;
+    pollAuth();
+  }
+
+  async function pollAuth() {
+    if (!state.trackId) return;
+    try {
+      const data = await freeboxGet(`/login/authorize/${state.trackId}`);
+      const status = data.result?.status;
+      log(`Statut autorisation : ${status}`, 'info');
+
+      if (status === 'granted') {
+        state.polling = false;
+        log('🎉 Autorisé ! Ouverture de session...', 'ok');
+        await openSession();
+      } else if (status === 'pending') {
+        setTimeout(pollAuth, 3000);
+      } else if (status === 'denied') {
+        state.polling = false;
+        log('❌ Accès refusé sur la Freebox', 'err');
+        showNotif('Accès refusé', 'error');
+      } else if (status === 'timeout') {
+        state.polling = false;
+        log('⏱ Temps expiré, relance la demande', 'warn');
+        document.getElementById('btnRegister').disabled = false;
+        document.getElementById('btnRegister').innerHTML = '📡 Autoriser l\'app';
+      } else {
+        setTimeout(pollAuth, 3000);
+      }
+    } catch(e) {
+      log('Erreur polling : ' + e.message, 'err');
+      setTimeout(pollAuth, 5000);
+    }
+  }
+
+  // ─── SESSION ─────────────────────────────────────────────────
+  async function openSession() {
+    try {
+      log('Ouverture de session...', 'info');
+
+      // Get challenge
+      const challengeData = await freeboxGet('/login');
+      if (!challengeData.success) throw new Error('Impossible d\'obtenir le challenge');
+      const challenge = challengeData.result.challenge;
+
+      // Compute password = HMAC-SHA1(app_token, challenge)
+      const password = await hmacSHA1(state.appToken, challenge);
+
+      // Open session
+      const sessionData = await freeboxPost('/login/session', {
+        app_id: APP_ID,
+        password: password
+      });
+
+      if (!sessionData.success) throw new Error(sessionData.msg || 'Session refusée');
+
+      state.sessionToken = sessionData.result.session_token;
+      log('✅ Session ouverte avec succès !', 'ok');
+      setStatus('Connecté', 'connected');
+      document.getElementById('subtitle').textContent = 'Connecté à ta Freebox';
+
+      document.getElementById('setupCard').style.display = 'none';
+      document.getElementById('devicesSection').style.display = 'block';
+      showNotif('Connecté à la Freebox ✓', 'success');
+
+      await loadDevices();
+
+    } catch(e) {
+      log('❌ Session : ' + e.message, 'err');
+      setStatus('Erreur', 'error');
+      showNotif('Erreur de session : ' + e.message, 'error');
+      // Maybe token is expired, show setup again
+      document.getElementById('setupCard').style.display = 'block';
+    }
+  }
+
+  // ─── HMAC SHA1 ───────────────────────────────────────────────
+  async function hmacSHA1(key, message) {
+    const enc = new TextEncoder();
+    const cryptoKey = await crypto.subtle.importKey(
+      'raw', enc.encode(key),
+      { name: 'HMAC', hash: 'SHA-1' },
+      false, ['sign']
+    );
+    const sig = await crypto.subtle.sign('HMAC', cryptoKey, enc.encode(message));
+    return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  // ─── DEVICES ─────────────────────────────────────────────────
+  async function loadDevices() {
+    const list = document.getElementById('devicesList');
+    list.innerHTML = `
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+    `;
+    document.getElementById('emptyState').style.display = 'none';
+
+    try {
+      // Get all hosts
+      const hostsData = await freeboxGet('/lan/browser/pub/', true);
+      if (!hostsData.success) throw new Error(hostsData.msg);
+
+      // Also get filtering rules to know who's blocked
+      let blockedMacs = new Set();
+      try {
+        const filterData = await freeboxGet('/netfilter/ip/?filter=', true);
+        if (filterData.success) {
+          filterData.result.forEach(rule => {
+            if (rule.enabled && rule.action === 'deny' && rule.src_mac) {
+              blockedMacs.add(rule.src_mac.toLowerCase());
+            }
+          });
+        }
+      } catch(e) { /* filtering might not be available */ }
+
+      state.devices = hostsData.result.map(h => ({
+        id: h.id,
+        name: h.primary_name || h.l2ident?.id || 'Appareil inconnu',
+        mac: h.l2ident?.id || '',
+        ip: h.l3connectivities?.[0]?.addr || '',
+        active: h.active,
+        blocked: blockedMacs.has((h.l2ident?.id || '').toLowerCase()),
+        vendor: h.vendor_name || '',
+        type: h.host_type || 'unknown'
+      }));
+
+      renderDevices();
+
+    } catch(e) {
+      log('Erreur chargement appareils : ' + e.message, 'err');
+      showNotif('Erreur : ' + e.message, 'error');
+      list.innerHTML = '';
+    }
+  }
+
+  function getDeviceIcon(type, name) {
+    const n = name.toLowerCase();
+    if (n.includes('switch') || n.includes('nintendo')) return '🎮';
+    if (n.includes('iphone') || n.includes('android') || n.includes('samsung') || n.includes('phone') || n.includes('mobile')) return '📱';
+    if (n.includes('ipad') || n.includes('tablet')) return '📟';
+    if (n.includes('tv') || n.includes('television') || n.includes('samsung') || n.includes('lg') || n.includes('sony')) return '📺';
+    if (n.includes('mac') || n.includes('laptop') || n.includes('pc') || n.includes('ordinateur')) return '💻';
+    if (type === 'phone') return '📱';
+    if (type === 'tablet') return '📟';
+    if (type === 'gaming') return '🎮';
+    if (type === 'television') return '📺';
+    if (type === 'computer') return '💻';
+    return '📡';
+  }
+
+  function renderDevices() {
+    const list = document.getElementById('devicesList');
+    const empty = document.getElementById('emptyState');
+
+    let filtered = state.devices;
+    if (state.filter === 'active') filtered = filtered.filter(d => d.active && !d.blocked);
+    if (state.filter === 'blocked') filtered = filtered.filter(d => d.blocked);
+    if (state.filter === 'offline') filtered = filtered.filter(d => !d.active);
+
+    if (filtered.length === 0) {
+      list.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+
+    empty.style.display = 'none';
+    list.innerHTML = filtered.map(dev => {
+      const icon = getDeviceIcon(dev.type, dev.name);
+      const isOn = !dev.blocked;
+      const badge = dev.blocked
+        ? '<span class="device-badge badge-blocked">BLOQUÉ</span>'
+        : dev.active
+          ? '<span class="device-badge badge-active">CONNECTÉ</span>'
+          : '<span class="device-badge badge-offline">HORS LIGNE</span>';
+
+      return `
+        <div class="device-card ${dev.blocked ? 'blocked' : ''}" id="card-${dev.mac.replace(/:/g,'')}">
+          <div class="device-icon">${icon}</div>
+          <div class="device-info">
+            <div class="device-name">${escHtml(dev.name)}</div>
+            <div class="device-meta">${escHtml(dev.mac)}${dev.vendor ? ' · ' + escHtml(dev.vendor) : ''}</div>
+            ${badge}
+          </div>
+          <button
+            class="toggle-btn ${isOn ? 'on' : 'off'}"
+            onclick="toggleDevice('${escHtml(dev.mac)}', ${!isOn})"
+            title="${isOn ? 'Bloquer' : 'Débloquer'}"
+          >
+            <div class="toggle-knob"></div>
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function setFilter(f, el) {
+    state.filter = f;
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    renderDevices();
+  }
+
+  // ─── BLOCK / UNBLOCK ─────────────────────────────────────────
+  async function toggleDevice(mac, block) {
+    const cardId = 'card-' + mac.replace(/:/g, '');
+    const card = document.getElementById(cardId);
+    if (card) {
+      const btn = card.querySelector('.toggle-btn');
+      if (btn) btn.disabled = true;
+    }
+
+    try {
+      if (block) {
+        // Add MAC filter rule
+        await freeboxPost('/netfilter/ip/', {
+          enabled: true,
+          comment: `WifiKids-${mac}`,
+          action: 'deny',
+          direction: 'both',
+          protocol: 'all',
+          src_mac: mac,
+          ip_proto: 'inet'
+        }, true);
+        log(`🔒 ${mac} bloqué`, 'warn');
+        showNotif('Appareil bloqué 🔒', 'info');
+      } else {
+        // Find and delete the rule
+        const filterData = await freeboxGet('/netfilter/ip/', true);
+        if (filterData.success) {
+          for (const rule of filterData.result) {
+            if (rule.src_mac?.toLowerCase() === mac.toLowerCase() && rule.action === 'deny') {
+              await fetch(FREEBOX_URL + `/api/v8/netfilter/ip/${rule.id}`, {
+                method: 'DELETE',
+                headers: { 'X-Fbx-App-Auth': state.sessionToken }
+              });
+            }
+          }
+        }
+        log(`🔓 ${mac} débloqué`, 'ok');
+        showNotif('Appareil débloqué 🔓', 'success');
+      }
+
+      // Update local state
+      const dev = state.devices.find(d => d.mac === mac);
+      if (dev) dev.blocked = block;
+      renderDevices();
+
+    } catch(e) {
+      log('Erreur toggle : ' + e.message, 'err');
+      showNotif('Erreur : ' + e.message, 'error');
+      if (card) {
+        const btn = card.querySelector('.toggle-btn');
+        if (btn) btn.disabled = false;
+      }
+    }
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ─── INIT ─────────────────────────────────────────────────────
+  window.addEventListener('load', () => {
+    const saved = getSavedToken();
+    if (saved) {
+      document.getElementById('tokenSection').classList.add('visible');
+      document.getElementById('tokenInput').value = saved;
+      state.appToken = saved;
+      log('Token trouvé en mémoire, ouverture de session...', 'info');
+      openSession();
+    }
+  });
+</script>
+</body>
+</html>
